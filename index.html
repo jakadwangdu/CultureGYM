@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Culture Fitness | Varanasi Elite</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: '#050505',
+                        charcoal: '#0F0F0F',
+                        amber: '#FFBF00',
+                    },
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        display: ['Syne', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Core Engine & Smooth Scroll Resets */
+        html.lenis, html.lenis body { height: auto; width: 100vw; overflow-x: hidden; }
+        .lenis.lenis-smooth { scroll-behavior: auto !important; }
+        body { background-color: #050505; color: #ffffff; -webkit-font-smoothing: antialiased; }
+
+        /* Texture Overlay */
+        .texture-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M50 0c27.614 0 50 22.386 50 50s-22.386 50-50 50S0 77.614 0 50 22.386 0 50 0zm0 4.545c-25.105 0-45.455 20.35-45.455 45.455S24.895 95.455 50 95.455 95.455 75.105 95.455 50 75.105 4.545 50 4.545zm0 13.637c17.573 0 31.818 14.245 31.818 31.818S67.573 81.818 50 81.818 18.182 67.573 18.182 50 32.427 18.182 50 18.182zm0 4.545c-15.063 0-27.273 12.21-27.273 27.273S34.937 77.273 50 77.273 77.273 65.063 77.273 50 65.063 22.727 50 22.727z' fill='%23ffffff'/%3E%3C/svg%3E");
+            background-size: 300px 300px;
+        }
+
+        .hero-bg {
+            background-image: url('https://images.unsplash.com/photo-1593079831268-3381b0db4a77?q=80&w=2069&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Glassmorphism Cards with explicit text visibility */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            z-index: 10;
+        }
+        .glass-card:hover {
+            border-color: rgba(255, 191, 0, 0.5);
+            background: rgba(255, 255, 255, 0.06);
+            transform: translateY(-10px);
+        }
+
+        .card-reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            will-change: transform, opacity;
+        }
+
+        /* Map Marker Pulsing */
+        .map-marker-pulse {
+            width: 20px; height: 20px;
+            background: #FFBF00;
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 0 0 20px #FFBF00;
+        }
+        .map-marker-pulse::after {
+            content: '';
+            position: absolute; inset: -15px;
+            border-radius: 50%; border: 2px solid #FFBF00;
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring { 0% { transform: scale(0.5); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+
+        .reveal-mask {
+            clip-path: inset(0% 100% 0% 0%);
+            transition: clip-path 1.2s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+        .reveal-mask.active { clip-path: inset(0% 0% 0% 0%); }
+    </style>
+</head>
+<body>
+
+    <div class="texture-overlay"></div>
+
+    <!-- Pre-Loader -->
+    <div id="loader" class="fixed inset-0 z-[100] bg-obsidian flex flex-col items-center justify-center">
+        <h1 class="loader-text font-display font-bold text-4xl tracking-widest text-white overflow-hidden">
+            <span class="block translate-y-full">CULTURE FITNESS.</span>
+        </h1>
+        <div class="w-48 h-[1px] bg-white/10 mt-6 relative">
+            <div id="loader-bar" class="absolute h-full w-0 bg-amber"></div>
+        </div>
+    </div>
+
+    <div id="smooth-wrapper">
+        <div id="smooth-content">
+            
+            <!-- Navbar -->
+            <nav class="fixed top-0 w-full z-50 px-8 py-8 flex justify-between items-center mix-blend-difference">
+                <div class="font-display font-bold text-2xl tracking-tighter text-white">CF<span class="text-amber">.</span>VNS</div>
+                <div class="flex gap-10 font-sans text-[10px] tracking-[0.3em] uppercase">
+                    <a href="#about" class="hover:text-amber transition-colors">Philosophy</a>
+                    <a href="#zones" class="hover:text-amber transition-colors">The Lab</a>
+                    <a href="#tiers" class="hover:text-amber transition-colors">Memberships</a>
+                </div>
+            </nav>
+
+            <!-- Hero Section -->
+            <section class="relative h-screen flex items-center justify-center overflow-hidden">
+                <div class="absolute inset-0 z-0">
+                    <div class="hero-bg absolute inset-0 opacity-50 scale-110"></div>
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-obsidian/40 to-obsidian"></div>
+                </div>
+                
+                <div class="relative z-10 text-center px-4">
+                    <span class="font-sans text-amber text-[10px] md:text-xs tracking-[0.5em] uppercase block mb-8 opacity-0 hero-el">Est. in the Spiritual Capital</span>
+                    <h1 class="hero-title font-display font-extrabold text-6xl md:text-8xl lg:text-9xl leading-[0.85] tracking-tighter uppercase text-white">
+                        Sanctuary <br>
+                        <span class="text-amber">Of Power.</span>
+                    </h1>
+                    <div class="mt-16 opacity-0 hero-el">
+                        <button onclick="lenis.scrollTo('#inquire')" class="px-10 py-5 bg-white text-black font-display font-bold text-xs uppercase tracking-widest hover:bg-amber transition-all duration-500">
+                            Start Transformation
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Section -->
+            <section id="about" class="py-40 px-8 md:px-24 bg-obsidian relative">
+                <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+                    <div class="relative aspect-[4/5] overflow-hidden reveal-mask">
+                        <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop" class="w-full h-full object-cover grayscale" alt="Gym">
+                    </div>
+                    <div>
+                        <span class="text-amber font-sans text-xs tracking-[0.4em] uppercase block mb-6">The Soul of Culture</span>
+                        <h2 class="font-display text-4xl md:text-6xl font-bold text-white uppercase leading-tight mb-8">
+                            Modern Science <br> Meets <span class="text-white/40">Ancient Will.</span>
+                        </h2>
+                        <p class="font-sans text-white/60 text-lg leading-relaxed mb-10">
+                            We've carved out a sanctuary where high-performance technology meets the relentless spirit of the Ghats. Culture Fitness is where the city's new legacy is forged.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Zones (Horizontal Scroll) -->
+            <section id="zones" class="zones-container relative h-screen bg-charcoal flex items-center overflow-hidden">
+                <div class="zones-track flex w-[300vw]">
+                    <div class="w-screen h-screen flex flex-col justify-center px-8 md:px-24 relative overflow-hidden">
+                        <div class="absolute inset-0 z-0 opacity-30">
+                            <img src="https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?q=80&w=2069&auto=format&fit=crop" class="w-full h-full object-cover" alt="Strength">
+                        </div>
+                        <div class="relative z-10 max-w-2xl">
+                            <span class="text-amber font-sans text-xs tracking-[0.5em] uppercase mb-4 block">Zone 01</span>
+                            <h3 class="font-display text-6xl md:text-8xl font-bold text-white uppercase mb-6">The Kinetic Lab</h3>
+                            <p class="text-white/70 font-sans text-lg">Industrial grade equipment for absolute mechanical advantage.</p>
+                        </div>
+                    </div>
+                    <!-- Zone 2 & 3 would go here similarly -->
+                </div>
+            </section>
+
+            <!-- Membership Tiers Section (FIXED VISIBILITY) -->
+            <section id="tiers" class="py-40 px-8 bg-obsidian relative z-10">
+                <div class="max-w-7xl mx-auto">
+                    <div class="text-center mb-24">
+                        <span class="text-amber text-xs tracking-[0.4em] uppercase block mb-4">Investment</span>
+                        <h2 class="font-display text-5xl md:text-7xl font-bold text-white uppercase mb-6">Choose Your Tier</h2>
+                        <div class="w-20 h-[2px] bg-amber mx-auto"></div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+                        <!-- Initiate Tier -->
+                        <div class="glass-card p-12 card-reveal flex flex-col">
+                            <h4 class="font-display text-2xl font-bold text-white uppercase mb-2">Initiate</h4>
+                            <div class="text-amber text-4xl font-display mb-8">₹5,000<span class="text-xs text-white/40 tracking-widest">/mo</span></div>
+                            <ul class="space-y-4 text-white/80 text-sm mb-12 flex-grow">
+                                <li class="flex items-center gap-3"><span>—</span> Unrestricted Gym Access</li>
+                                <li class="flex items-center gap-3"><span>—</span> Locker & Shower Suite</li>
+                                <li class="flex items-center gap-3"><span>—</span> Basic Fitness Assessment</li>
+                            </ul>
+                            <button onclick="lenis.scrollTo('#inquire')" class="w-full py-4 border border-white/20 text-[10px] tracking-[0.2em] uppercase font-bold text-white hover:bg-amber hover:text-black transition-all">Secure Spot</button>
+                        </div>
+
+                        <!-- Devotee Tier (Featured) -->
+                        <div class="glass-card p-12 card-reveal flex flex-col border-amber/40 shadow-[0_20px_50px_rgba(255,191,0,0.1)] scale-105">
+                            <div class="text-amber text-[10px] font-bold tracking-widest uppercase mb-4 border border-amber/30 inline-block px-3 py-1 self-start">Most Popular</div>
+                            <h4 class="font-display text-2xl font-bold text-white uppercase mb-2">Devotee</h4>
+                            <div class="text-amber text-4xl font-display mb-8">₹9,000<span class="text-xs text-white/40 tracking-widest">/mo</span></div>
+                            <ul class="space-y-4 text-white/80 text-sm mb-12 flex-grow">
+                                <li class="flex items-center gap-3"><span>—</span> All Initiate Features</li>
+                                <li class="flex items-center gap-3"><span>—</span> Recovery Lounge Access</li>
+                                <li class="flex items-center gap-3"><span>—</span> 4 Monthly PT Sessions</li>
+                                <li class="flex items-center gap-3"><span>—</span> Nutrition Consulting</li>
+                            </ul>
+                            <button onclick="lenis.scrollTo('#inquire')" class="w-full py-4 bg-amber text-black text-[10px] tracking-[0.2em] uppercase font-bold hover:bg-white transition-all shadow-lg">Secure Spot</button>
+                        </div>
+
+                        <!-- Ascendant Tier -->
+                        <div class="glass-card p-12 card-reveal flex flex-col">
+                            <h4 class="font-display text-2xl font-bold text-white uppercase mb-2">Ascendant</h4>
+                            <div class="text-amber text-4xl font-display mb-8">₹15,000<span class="text-xs text-white/40 tracking-widest">/mo</span></div>
+                            <ul class="space-y-4 text-white/80 text-sm mb-12 flex-grow">
+                                <li class="flex items-center gap-3"><span>—</span> All Access Platinum</li>
+                                <li class="flex items-center gap-3"><span>—</span> Private Training Suite</li>
+                                <li class="flex items-center gap-3"><span>—</span> Monthly Physiotherapy</li>
+                                <li class="flex items-center gap-3"><span>—</span> VIP Event Invitations</li>
+                            </ul>
+                            <button onclick="lenis.scrollTo('#inquire')" class="w-full py-4 border border-white/20 text-[10px] tracking-[0.2em] uppercase font-bold text-white hover:bg-amber hover:text-black transition-all">Secure Spot</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Inquire Form -->
+            <section id="inquire" class="py-40 px-8 bg-charcoal">
+                <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20">
+                    <div>
+                        <span class="text-amber text-xs tracking-[0.5em] uppercase block mb-6">Contact</span>
+                        <h2 class="font-display text-5xl font-bold text-white uppercase mb-8">Start Your <br> Legacy.</h2>
+                    </div>
+                    <form action="https://formsubmit.co/culturefitnessvaranasi@gmail.com" method="POST" class="space-y-8">
+                        <input type="text" name="name" required placeholder="Full Name" class="w-full bg-transparent border-b border-white/10 py-4 focus:border-amber focus:outline-none transition-colors text-white">
+                        <input type="email" name="email" required placeholder="Email Address" class="w-full bg-transparent border-b border-white/10 py-4 focus:border-amber focus:outline-none transition-colors text-white">
+                        <button type="submit" class="w-full py-6 bg-amber text-black font-display font-bold uppercase tracking-widest hover:bg-white transition-all">Send Inquiry</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Map -->
+            <section class="h-[60vh] w-full relative bg-obsidian grayscale contrast-125">
+                <div id="culture-map" class="w-full h-full"></div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.32/dist/lenis.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const lenis = new Lenis();
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        window.onload = () => {
+            gsap.registerPlugin(ScrollTrigger);
+            
+            const tl = gsap.timeline();
+            tl.to('#loader-bar', { width: '100%', duration: 1 })
+              .to('#loader', { yPercent: -100, duration: 0.8, ease: 'power4.inOut' })
+              .to('.hero-el', { opacity: 1, y: 0, stagger: 0.2 });
+
+            // Reveal cards one by one on scroll
+            gsap.to('.card-reveal', {
+                opacity: 1,
+                y: 0,
+                stagger: 0.15,
+                duration: 0.8,
+                ease: "power2.out",
+                scrollTrigger: {
+                    trigger: "#tiers",
+                    start: "top 70%", // Trigger earlier for visibility
+                }
+            });
+
+            initMap();
+        };
+
+        function initMap() {
+            const vnsCoords = [25.3176, 83.0039];
+            const map = L.map('culture-map', { zoomControl: false, scrollWheelZoom: false }).setView(vnsCoords, 14);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+            const icon = L.divIcon({ className: 'custom-icon', html: '<div class="map-marker-pulse"></div>', iconSize: [20, 20] });
+            L.marker(vnsCoords, { icon }).addTo(map);
+        }
+    </script>
+</body>
+</html>
